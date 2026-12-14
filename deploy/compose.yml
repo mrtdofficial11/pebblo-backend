@@ -1,0 +1,101 @@
+# Production stack on one machine: Postgres, the API (migrated before it starts) and Caddy.
+# Clone pebblo-backend and pebblo-frontend side by side, then from pebblo-backend:
+#   cp deploy/.env.example deploy/.env   # fill it in
+#   docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+# Files (uploads, published sites) live in S3-compatible storage: Cloudflare R2, Amazon S3, Backblaze B2, or a
+# server you run yourself.
+name: pebblo
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pebblo
+      POSTGRES_USER: pebblo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pebblo -d pebblo"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Applies database migrations, then exits. The API starts only after it succeeds.
+  migrate:
+    build:
+      context: ..
+      args:
+        RELEASE: ${RELEASE:-}
+    image: pebblo-api
+    command: ["node", "dist/db/migrate-cli.js"]
+    env_file: .env
+    environment: &db
+      DATABASE_URL: postgres://pebblo:${POSTGRES_PASSWORD}@postgres:5432/pebblo
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: pebblo-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      <<: *db
+      # Readiness fails first on shutdown; Caddy stops sending requests before the server stops.
+      SHUTDOWN_DRAIN_MS: "5000"
+    stop_grace_period: 40s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      # The pebblo-frontend repository (its Dockerfile and Caddyfile), cloned next to this one.
+      # Set FRONTEND_DIR in .env if it is somewhere else (relative to this folder, or absolute).
+      context: ${FRONTEND_DIR:-../../pebblo-frontend}
+      args:
+        VITE_API_URL: https://${API_DOMAIN}/api/v1
+        VITE_APP_URL: https://${APP_DOMAIN}
+        VITE_SITE_URL: https://${APP_DOMAIN}
+        VITE_APPS_DOMAIN: ${SITES_DOMAIN}
+        VITE_CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+        VITE_GST_PERCENT: ${GST_PERCENT:-18}
+        VITE_CURRENCIES: ${CURRENCIES:-INR,USD}
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+        VITE_RELEASE: ${RELEASE:-}
+    image: pebblo-web
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+
+  # Optional (--profile monitoring): keeps 30 days of metrics and evaluates deploy/prometheus/alerts.yml.
+  # Its page is only on this machine: ssh -L 9090:localhost:9090 <server>, then open http://localhost:9090.
+  prometheus:
+    image: prom/prometheus:v3.4.2
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=30d"]
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      - api
+
+volumes:
+  prometheus:
+  postgres:
+  caddy_data:
+  caddy_config:

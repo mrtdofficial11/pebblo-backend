@@ -1,0 +1,64 @@
+# Prometheus alert rules for Pebblo. The API also sends its own alerts (ALERT_WEBHOOK_URL, ALERT_EMAILS);
+# these add what only Prometheus can see: the API being down, error rates and slowness over time.
+groups:
+  - name: pebblo
+    rules:
+      - alert: ApiDown
+        expr: up{job="pebblo-api"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "The API is not answering ({{ $labels.instance }})."
+
+      - alert: ManyServerErrors
+        expr: |
+          sum(rate(pebblo_http_request_duration_seconds_count{status="5xx"}[10m]))
+            / sum(rate(pebblo_http_request_duration_seconds_count[10m])) > 0.05
+          and sum(rate(pebblo_http_request_duration_seconds_count[10m])) > 0.1
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Over 5% of API requests are failing with server errors."
+
+      - alert: SlowApi
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(pebblo_http_request_duration_seconds_bucket{route!~".*/(builder/chat|stream).*"}[10m]))) > 2
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "The slowest 5% of API requests take over 2 seconds."
+
+      - alert: EventLoopBlocked
+        expr: pebblo_nodejs_eventloop_lag_p99_seconds > 0.5
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "The API's event loop is stalling (p99 lag over 0.5 s on {{ $labels.instance }})."
+
+      - alert: BackupOverdue
+        expr: time() - pebblo_db_backup_last_success_timestamp_seconds > 50 * 3600 and pebblo_db_backup_last_success_timestamp_seconds > 0
+        for: 15m
+        labels: { severity: critical }
+        annotations:
+          summary: "No good database backup for over 50 hours."
+
+      - alert: BackgroundJobFailing
+        expr: pebblo_job_consecutive_failures >= 3
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Background job "{{ $labels.job_name }}" has failed {{ $value }} times in a row.'
+
+      - alert: EmailsGivenUp
+        expr: pebblo_email_outbox_given_up > 0
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value }} emails failed 5 times and were given up."
+
+      - alert: HighMemory
+        expr: pebblo_process_resident_memory_bytes > 1.5e9
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "The API uses over 1.5 GB of memory on {{ $labels.instance }}."

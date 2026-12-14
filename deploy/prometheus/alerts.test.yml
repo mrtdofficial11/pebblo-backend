@@ -1,0 +1,35 @@
+# promtool test rules deploy/prometheus/alerts.test.yml (run from deploy/prometheus)
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="pebblo-api",instance="api:4000"}'
+        values: "1 1 0 0 0 0"
+      - series: 'pebblo_job_consecutive_failures{job="pebblo-api",job_name="billing"}'
+        values: "0 3 3 3 3 3 3 3"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ApiDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: pebblo-api, instance: "api:4000" }
+            exp_annotations: { summary: "The API is not answering (api:4000)." }
+      - eval_time: 7m
+        alertname: BackgroundJobFailing
+        exp_alerts:
+          - exp_labels: { severity: warning, job: pebblo-api, job_name: billing }
+            exp_annotations: { summary: 'Background job "billing" has failed 3 times in a row.' }
+  # Test time starts at 0: a backup at t=1 s is overdue after 50 hours (+15 minutes).
+  - interval: 1m
+    input_series:
+      - series: "pebblo_db_backup_last_success_timestamp_seconds"
+        values: "1x3200"
+    alert_rule_test:
+      - eval_time: 49h
+        alertname: BackupOverdue
+        exp_alerts: []
+      - eval_time: 52h
+        alertname: BackupOverdue
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations: { summary: "No good database backup for over 50 hours." }
