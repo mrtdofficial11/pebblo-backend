@@ -150,6 +150,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (env.STORAGE_DRIVER === "s3" && !(env.S3_ENDPOINT && env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY)) {
     throw new Error("STORAGE_DRIVER=s3 needs S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY.");
   }
+  if (env.S3_ENDPOINT && new URL(env.S3_ENDPOINT).pathname.replace(/\/+$/, "") !== "") {
+    throw new Error(
+      `S3_ENDPOINT must be the address without the bucket name (e.g. https://<account>.r2.cloudflarestorage.com); put the bucket in S3_BUCKET.`,
+    );
+  }
   if (env.NODE_ENV === "production" && env.STORAGE_DRIVER === "disk") {
     throw new Error("STORAGE_DRIVER=disk is not allowed in production: files would be lost on redeploy and missing on other servers. Use s3.");
   }

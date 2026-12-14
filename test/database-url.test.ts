@@ -40,3 +40,12 @@ describe("DATABASE_URL in production", () => {
     }
   });
 });
+
+describe("S3_ENDPOINT", () => {
+  it("refuses an endpoint with the bucket name on the end", () => {
+    const base = { NODE_ENV: "test", STORAGE_DRIVER: "s3", S3_BUCKET: "files", S3_ACCESS_KEY_ID: "k", S3_SECRET_ACCESS_KEY: "s" };
+    expect(() => loadEnv({ ...base, S3_ENDPOINT: "https://acct.r2.cloudflarestorage.com/files" })).toThrow("without the bucket name");
+    expect(() => loadEnv({ ...base, S3_ENDPOINT: "https://acct.r2.cloudflarestorage.com" })).not.toThrow();
+    expect(() => loadEnv({ ...base, S3_ENDPOINT: "https://acct.r2.cloudflarestorage.com/" })).not.toThrow();
+  });
+});
