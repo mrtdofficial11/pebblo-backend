@@ -162,6 +162,13 @@
       "when": 1796976377408,
       "tag": "0022_real_pause",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797234219944,
+      "tag": "0023_supabase_api_lockdown",
+      "breakpoints": true
     }
   ]
 }
