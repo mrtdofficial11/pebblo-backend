@@ -2,7 +2,8 @@
 
 One machine runs everything with Docker Compose:
 
-- **postgres:** the database, kept in a volume.
+- **Database:** Supabase (or any hosted Postgres 17) through `DATABASE_URL`. A local **postgres** container, kept in a
+  volume, is optional: `--profile local-db`.
 - **migrate:** applies migrations, then exits. The API starts only after it succeeds.
 - **api:** the backend (`Dockerfile` in this repository).
 - **web:** Caddy, holding the built web app. It serves the app, proxies the API, and serves published sites with HTTPS.
@@ -40,7 +41,7 @@ cp deploy/.env.example deploy/.env
 
 The web image is built from `../pebblo-frontend`; set `FRONTEND_DIR` in `deploy/.env` if it is somewhere else.
 
-Fill in `deploy/.env`: domains, `POSTGRES_PASSWORD`, `ENCRYPTION_KEY`, mail, payment, Anthropic and storage keys.
+Fill in `deploy/.env`: domains, `DATABASE_URL`, `ENCRYPTION_KEY`, mail, payment, Anthropic and storage keys.
 `GST_PERCENT` is read by the API and the web app build, `CURRENCIES` by the web app build (the API refuses USD anyway
 while Stripe has no keys). `INR` and `0` sell in rupees without GST, for an individual who is not GST-registered;
 `INR,USD` needs Stripe.
@@ -51,6 +52,28 @@ docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
 ```
 
 Point the payment webhooks at `https://<API_DOMAIN>/api/v1/webhooks/razorpay` and `/stripe`.
+
+## Database on Supabase
+
+Pebblo uses Supabase only as Postgres: its own sign-in, tables and migrations, no Supabase Auth or client keys.
+
+1. Create a project in **Mumbai (ap-south-1)** on the **Pro** plan for production (the free plan pauses after a week
+   without activity). Choose a database password of letters and digits only.
+2. Project → **Connect** → **Session pooler** (port 5432; it works over IPv4). Not the transaction pooler (6543):
+   migrations and background jobs need a normal session.
+3. Project Settings → Database → **SSL configuration**: download the certificate, save it as
+   `deploy/certs/supabase-ca.crt`, and turn on **Enforce SSL**.
+4. Set `DATABASE_URL` to the session pooler string with `?sslmode=verify-full&sslrootcert=/certs/supabase-ca.crt`. The API
+   refuses to start with a remote database whose certificate is not checked.
+5. Start as usual; `migrate` creates the tables.
+
+Backups: Supabase Pro keeps daily backups. Pebblo's own backups (`BACKUPS=on`, below) add an encrypted copy in your R2
+bucket; they contain only Pebblo's schemas (`public` and `drizzle`), never Supabase's own. Run `verify latest` once on
+staging to confirm restores work through the pooler; if it cannot create the throwaway database there, restore into a
+local Postgres 17 instead.
+
+To use a database on this machine instead, leave `DATABASE_URL` empty, set `POSTGRES_PASSWORD`, and add
+`--profile local-db` to every `docker compose` command.
 
 ## Releasing a new version
 

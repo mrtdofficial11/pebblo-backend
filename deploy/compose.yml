@@ -7,13 +7,16 @@
 name: pebblo
 
 services:
+  # Optional database on this machine (--profile local-db). By default the API uses DATABASE_URL from .env
+  # (Supabase or another hosted Postgres).
   postgres:
     image: postgres:17-alpine
+    profiles: ["local-db"]
     restart: unless-stopped
     environment:
       POSTGRES_DB: pebblo
       POSTGRES_USER: pebblo
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
     volumes:
       - postgres:/var/lib/postgresql/data
     healthcheck:
@@ -32,10 +35,15 @@ services:
     command: ["node", "dist/db/migrate-cli.js"]
     env_file: .env
     environment: &db
-      DATABASE_URL: postgres://pebblo:${POSTGRES_PASSWORD}@postgres:5432/pebblo
+      # DATABASE_URL from .env, or the local database when it is empty (--profile local-db).
+      DATABASE_URL: ${DATABASE_URL:-postgres://pebblo:${POSTGRES_PASSWORD:-}@postgres:5432/pebblo}
+    # CA certificates for verified database connections (e.g. Supabase's), as sslrootcert=/certs/<file>.
+    volumes: &certs
+      - ./certs:/certs:ro
     depends_on:
       postgres:
         condition: service_healthy
+        required: false
     restart: "no"
 
   api:
@@ -46,6 +54,7 @@ services:
       <<: *db
       # Readiness fails first on shutdown; Caddy stops sending requests before the server stops.
       SHUTDOWN_DRAIN_MS: "5000"
+    volumes: *certs
     stop_grace_period: 40s
     depends_on:
       migrate:

@@ -72,6 +72,11 @@ describe("backups", () => {
     });
   });
 
+  it("passes the CA certificate for a verified connection (Supabase)", () => {
+    const env = pgEnv("postgresql://postgres.abc:pw@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=verify-full&sslrootcert=/certs/supabase-ca.crt");
+    expect(env).toMatchObject({ PGHOST: "aws-0-ap-south-1.pooler.supabase.com", PGUSER: "postgres.abc", PGSSLMODE: "verify-full", PGSSLROOTCERT: "/certs/supabase-ca.crt" });
+  });
+
   it("encrypts with a fresh IV each time", () => {
     const a = encrypt(Buffer.from("same"), KEY);
     const b = encrypt(Buffer.from("same"), KEY);

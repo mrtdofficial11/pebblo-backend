@@ -65,7 +65,7 @@ Rule of thumb: routes validate and authorise, services do the work, nothing else
 | --- | --- | --- |
 | `NODE_ENV` | `development` | `production` requires `DATABASE_URL` and refuses mock payments |
 | `PORT`, `HOST` | `4000`, `0.0.0.0` | Where the server listens |
-| `DATABASE_URL` | empty | Postgres URL. Empty uses the embedded database in `.data/pglite` |
+| `DATABASE_URL` | empty | Postgres URL. Empty uses the embedded database in `.data/pglite`. In production a database on another machine (e.g. Supabase) needs `?sslmode=verify-full&sslrootcert=<CA file>`; see `deploy/README.md` |
 | `APP_ORIGIN` | `http://localhost:5173` | Frontend origin(s), comma-separated. Used for CORS, the CSRF origin check and email links |
 | `SESSION_DAYS` | `30` | How long a sign-in lasts |
 | `MAIL_DRIVER` | `console` | `console` logs emails. `resend` (Resend's API) or `smtp` (any SMTP server). Production refuses `console` |

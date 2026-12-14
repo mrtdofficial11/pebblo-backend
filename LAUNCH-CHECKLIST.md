@@ -93,7 +93,11 @@ Do the staging trial (step 8) with **test** keys first, then switch to live keys
   - Check (in staging): sign up with a Gmail address. The code arrives in the inbox, not spam, and "Show original" shows
     SPF, DKIM and DMARC as PASS.
 
-## 6. Storage, backups and secrets
+## 6. Database, storage, backups and secrets
+
+- [ ] **Supabase (database only):** follow "Database on Supabase" in `deploy/README.md`: a Pro project in Mumbai, the
+  **Session pooler** connection string in `DATABASE_URL` with `?sslmode=verify-full&sslrootcert=/certs/supabase-ca.crt`,
+  the CA certificate in `deploy/certs/supabase-ca.crt`, and Enforce SSL on. Use a password of letters and digits only.
 
 - [ ] Cloudflare R2: create a bucket for files (`S3_BUCKET`) and an API token for it: `S3_ENDPOINT`
   (`https://<account>.r2.cloudflarestorage.com`), `S3_REGION=auto`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `STORAGE_DRIVER=s3`.
@@ -104,7 +108,7 @@ Do the staging trial (step 8) with **test** keys first, then switch to live keys
   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
   ```
 
-  Use them for `ENCRYPTION_KEY`, `BACKUP_ENCRYPTION_KEY` and (a different long random value) `POSTGRES_PASSWORD`.
+  Use them for `ENCRYPTION_KEY` and `BACKUP_ENCRYPTION_KEY`.
 - [ ] **Save `BACKUP_ENCRYPTION_KEY` in your password manager.** Without it, no backup can ever be restored.
 - [ ] `BACKUPS=on`.
 - [ ] GitHub sign-in for importing private repos (optional): create a GitHub OAuth app with callback

@@ -141,6 +141,12 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (env.NODE_ENV === "production" && !env.DATABASE_URL) {
     throw new Error("DATABASE_URL is required in production.");
   }
+  if (env.NODE_ENV === "production" && env.DATABASE_URL && !dbConnectionIsSafe(env.DATABASE_URL)) {
+    throw new Error(
+      "DATABASE_URL points at a database on another machine without a verified encrypted connection. Add " +
+        "?sslmode=verify-full&sslrootcert=/certs/<the CA file> (for Supabase: its CA certificate, see deploy/README.md).",
+    );
+  }
   if (env.STORAGE_DRIVER === "s3" && !(env.S3_ENDPOINT && env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY)) {
     throw new Error("STORAGE_DRIVER=s3 needs S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY.");
   }
@@ -186,4 +192,21 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error("ENCRYPTION_KEY must be 32 bytes, base64-encoded.");
   }
   return env;
+}
+
+/**
+ * A database on the same machine or Docker network may connect without TLS. Anything else (Supabase, a managed
+ * Postgres) must check the server's certificate: sslmode=verify-full, or verify-ca with the provider's own CA.
+ */
+export function dbConnectionIsSafe(url: string): boolean {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  const host = u.hostname.replace(/^\[|\]$/g, "");
+  if (["localhost", "127.0.0.1", "::1", "postgres"].includes(host)) return true;
+  const mode = u.searchParams.get("sslmode");
+  return mode === "verify-full" || (mode === "verify-ca" && !!u.searchParams.get("sslrootcert"));
 }

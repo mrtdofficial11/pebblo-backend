@@ -32,6 +32,7 @@ export function backupStorage(env: Env, fetchImpl: typeof fetch = fetch): Storag
 export function pgEnv(url: string): NodeJS.ProcessEnv {
   const u = new URL(url);
   const ssl = u.searchParams.get("sslmode");
+  const rootCert = u.searchParams.get("sslrootcert");
   return {
     PGHOST: u.hostname,
     PGPORT: u.port || "5432",
@@ -39,6 +40,7 @@ export function pgEnv(url: string): NodeJS.ProcessEnv {
     PGPASSWORD: decodeURIComponent(u.password),
     PGDATABASE: decodeURIComponent(u.pathname.replace(/^\//, "")),
     ...(ssl ? { PGSSLMODE: ssl } : {}),
+    ...(rootCert ? { PGSSLROOTCERT: rootCert } : {}),
   };
 }
 
@@ -52,8 +54,13 @@ export function run(cmd: string, args: string[], env: NodeJS.ProcessEnv): Promis
   });
 }
 
-/** Default dump: custom format (compressed, restorable table by table), without owners or grants. */
-export const pgDump = (url: string, file: string) => run("pg_dump", ["--format=custom", "--no-owner", "--no-privileges", `--file=${file}`], pgEnv(url));
+/**
+ * Default dump: custom format (compressed, restorable table by table), without owners or grants. Only Pebblo's own
+ * schemas: `public` (the tables) and `drizzle` (which migrations ran). A hosted database such as Supabase has its own
+ * schemas (auth, storage, ...) that must not be dumped or replaced on restore.
+ */
+export const pgDump = (url: string, file: string) =>
+  run("pg_dump", ["--format=custom", "--no-owner", "--no-privileges", "--schema=public", "--schema=drizzle", `--file=${file}`], pgEnv(url));
 
 /** AES-256-GCM. Layout: "SRBK1\n" | 12-byte IV | 16-byte tag | ciphertext. */
 export function encrypt(body: Buffer, keyB64: string) {
