@@ -5,6 +5,7 @@ export const JOB_INTERVALS: Record<string, number> = {
   "scans.schedule": 5 * 60_000,
   billing: 5 * 60_000,
   support: 5 * 60_000,
+  announcements: 60_000,
   "images.backfill": 10 * 60_000,
   "db.backup": 60 * 60_000,
   "storage.gc": 60 * 60_000,

@@ -6,7 +6,7 @@ import { markDraining } from "./modules/health/routes.ts";
 import { whenIdle } from "./modules/scans/service.ts";
 
 const env = loadEnv();
-const database = await openDatabase({ url: env.DATABASE_URL });
+const database = await openDatabase({ url: env.DATABASE_URL, dataDir: env.PGLITE_DIR });
 // The embedded dev database migrates itself; production runs `npm run db:migrate` (or `node dist/db/migrate-cli.js`) first.
 if (!env.DATABASE_URL) await database.migrate();
 

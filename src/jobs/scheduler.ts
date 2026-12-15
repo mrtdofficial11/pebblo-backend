@@ -8,6 +8,7 @@ import { eq, sql } from "drizzle-orm";
 import { jobLeases } from "../db/schema/index.ts";
 import { withLease } from "./lease.ts";
 import { JOB_INTERVALS } from "./intervals.ts";
+import { sendAnnouncements } from "../modules/admin/extra.ts";
 import { checkAndAlert } from "../ops/alerts.ts";
 import { supportJobs } from "../modules/support/service.ts";
 import { pruneNotifications } from "../modules/notifications/service.ts";
@@ -25,6 +26,8 @@ export const JOBS: { name: string; every: number; run: (ctx: AppContext) => Prom
   { name: "billing", every: JOB_INTERVALS["billing"]!, run: (ctx) => runBillingJobs(ctx) },
   // Support messages the mail provider did not take, and attachments never sent.
   { name: "support", every: JOB_INTERVALS["support"]!, run: (ctx) => supportJobs(ctx) },
+  // Admin announcements, a batch a minute.
+  { name: "announcements", every: JOB_INTERVALS["announcements"]!, run: (ctx) => sendAnnouncements(ctx) },
   // WebP versions of images stored before resizing existed (a batch every 10 minutes).
   { name: "images.backfill", every: JOB_INTERVALS["images.backfill"]!, run: (ctx) => processPendingImages(ctx) },
   // Encrypted database backup when the last one is older than BACKUP_EVERY_HOURS (checked hourly).

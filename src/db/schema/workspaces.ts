@@ -6,6 +6,9 @@ export type Role = "owner" | "admin" | "editor" | "viewer";
 export const workspaces = pgTable("workspaces", {
   id: text().primaryKey(),
   name: text().notNull(),
+  /** Set by an admin to stop AI use (builder and AI fixes) here, e.g. for abuse or runaway costs. */
+  aiPausedAt: timestamp({ withTimezone: true }),
+  aiPausedReason: text(),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });

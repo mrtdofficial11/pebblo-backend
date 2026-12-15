@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import type { Db, Tx } from "../../db/client.ts";
 import { memberships, spendControls, subscriptions, usage, workspaces } from "../../db/schema/index.ts";
+import { AppError } from "../../lib/errors.ts";
 import { newId } from "../../lib/ids.ts";
 import { addMonths } from "../billing/period.ts";
 
@@ -35,4 +36,10 @@ export async function firstWorkspaceId(db: Db, userId: string) {
     .limit(1);
   if (!m) throw new Error(`User ${userId} has no workspace`);
   return m.id;
+}
+
+/** Refuses AI work (builder, AI fixes) in a workspace an admin has paused it for. */
+export async function assertAiAllowed(db: Db, workspaceId: string) {
+  const [w] = await db.select({ at: workspaces.aiPausedAt }).from(workspaces).where(eq(workspaces.id, workspaceId)).limit(1);
+  if (w?.at) throw new AppError(403, "ai_paused", "AI is paused for this workspace. Contact Pebblo support to turn it back on.");
 }

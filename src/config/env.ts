@@ -6,6 +6,8 @@ const schema = z.object({
   HOST: z.string().default("0.0.0.0"),
   /** Empty means the embedded database (PGlite). Required in production. */
   DATABASE_URL: z.string().optional().transform((v) => v?.trim() || undefined),
+  /** Folder of the embedded development database, used when DATABASE_URL is empty. */
+  PGLITE_DIR: z.string().trim().min(1).default(".data/pglite"),
   APP_ORIGIN: z
     .string()
     .default("http://localhost:5173")
@@ -98,6 +100,30 @@ const schema = z.object({
   METRICS_TOKEN: z.string().optional().transform((v) => v?.trim() || undefined),
   /** Where Help page support messages are emailed (falls back to MAIL_REPLY_TO). */
   SUPPORT_EMAIL: z.string().email().optional().or(z.literal("").transform(() => undefined)),
+  /**
+   * The admin console (a separate app, see pebblo-console): who may use it (comma-separated emails, verified, and with
+   * two-factor sign-in turned on in production), the console's address(es), and optionally the only IPs allowed.
+   */
+  ADMIN_EMAILS: z
+    .string()
+    .default("")
+    .transform((v) => v.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)),
+  ADMIN_ORIGIN: z
+    .string()
+    .default("")
+    .transform((v) => v.split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean)),
+  ADMIN_IPS: z
+    .string()
+    .default("")
+    .transform((v) => v.split(",").map((s) => s.trim()).filter(Boolean)),
+  /**
+   * Support teammates: a limited admin console (look people up, confirm emails, sign out devices, resend emails,
+   * post on the status page). No revenue, payments, plan changes, suspensions, deletions or announcements.
+   */
+  SUPPORT_EMAILS: z
+    .string()
+    .default("")
+    .transform((v) => v.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)),
   /** People who may post incidents on the status page (comma-separated emails; their email must be verified). */
   STAFF_EMAILS: z
     .string()
@@ -137,7 +163,12 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     const lines = parsed.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`).join("\n");
     throw new Error(`Invalid environment variables:\n${lines}`);
   }
-  const env = { ...parsed.data, AI_PROVIDER: parsed.data.AI_PROVIDER ?? (parsed.data.NODE_ENV === "test" ? "mock" : "anthropic") } as const;
+  const env = {
+    ...parsed.data,
+    AI_PROVIDER: parsed.data.AI_PROVIDER ?? (parsed.data.NODE_ENV === "test" ? "mock" : "anthropic"),
+    // Admins may also post on the status page.
+    STAFF_EMAILS: [...new Set([...parsed.data.STAFF_EMAILS, ...parsed.data.ADMIN_EMAILS, ...parsed.data.SUPPORT_EMAILS])] as string[],
+  } as const;
   if (env.NODE_ENV === "production" && !env.DATABASE_URL) {
     throw new Error("DATABASE_URL is required in production.");
   }

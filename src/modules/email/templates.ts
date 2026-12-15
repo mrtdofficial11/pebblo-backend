@@ -81,6 +81,21 @@ const severityLabel: Record<string, string> = { critical: "Critical", high: "Hig
 const settingsFooter = (url: string, what: string) => ({ text: `You get ${what} because they are on in your notification settings.`, label: "Change which emails you get", url });
 
 export const emails = {
+  /** A message to many customers from the admin console. Paragraphs are separated by blank lines. */
+  announcement: (o: { name: string; subject: string; body: string; button?: { label: string; url: string }; settings: string; kind: "news" | "service" }) => {
+    const paras = o.body.split(/\n\s*\n/).map((x) => x.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
+    return render(o.subject, {
+      preheader: paras[0]?.slice(0, 120) ?? o.subject,
+      heading: o.subject,
+      body: [`Hi ${o.name},`, ...paras],
+      ...(o.button ? { button: o.button } : {}),
+      footer:
+        o.kind === "news"
+          ? settingsFooter(o.settings, "product news")
+          : { text: "This is a service notice that every Pebblo customer gets.", label: "Your email settings", url: o.settings },
+    });
+  },
+
   verifyCode: (o: { name: string; code: string; minutes: number }) =>
     render(`${o.code} is your Pebblo code`, {
       preheader: `Your code works for ${o.minutes} minutes.`,

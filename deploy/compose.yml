@@ -1,5 +1,5 @@
-# Production stack on one machine: Postgres, the API (migrated before it starts) and Caddy.
-# Clone pebblo-backend and pebblo-frontend side by side, then from pebblo-backend:
+# Production stack on one machine: Postgres, the API (migrated before it starts), Caddy and the admin console.
+# Clone pebblo-backend, pebblo-frontend and pebblo-console side by side, then from pebblo-backend:
 #   cp deploy/.env.example deploy/.env   # fill it in
 #   docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
 # Files (uploads, published sites) live in S3-compatible storage: Cloudflare R2, Amazon S3, Backblaze B2, or a
@@ -52,6 +52,8 @@ services:
     env_file: .env
     environment:
       <<: *db
+      # The admin console's address, allowed to call the API (unless ADMIN_ORIGIN is set in .env).
+      ADMIN_ORIGIN: ${ADMIN_ORIGIN:-https://${ADMIN_DOMAIN}}
       # Readiness fails first on shutdown; Caddy stops sending requests before the server stops.
       SHUTDOWN_DRAIN_MS: "5000"
     volumes: *certs
@@ -87,6 +89,20 @@ services:
       - caddy_config:/config
     depends_on:
       - api
+      - admin
+
+  # The admin console (pebblo-console): static files, reached only through Caddy on ADMIN_DOMAIN. It works only for
+  # accounts in ADMIN_EMAILS (with two-factor sign-in); the API checks every request.
+  admin:
+    build:
+      context: ${ADMIN_DIR:-../../pebblo-console}
+      args:
+        VITE_API_URL: https://${API_DOMAIN}/api/v1
+        VITE_APP_URL: https://${APP_DOMAIN}
+    image: pebblo-console
+    restart: unless-stopped
+    environment:
+      API_ORIGIN: https://${API_DOMAIN}
 
   # Optional (--profile monitoring): keeps 30 days of metrics and evaluates deploy/prometheus/alerts.yml.
   # Its page is only on this machine: ssh -L 9090:localhost:9090 <server>, then open http://localhost:9090.

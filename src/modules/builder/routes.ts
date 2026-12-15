@@ -8,6 +8,7 @@ import { chargeUpTo, refundCredits, spendCredits } from "../billing/service.ts";
 import * as projects from "../projects/service.ts";
 import { AiError, type AiResult } from "./ai/types.ts";
 import * as builder from "./service.ts";
+import { assertAiAllowed } from "../workspaces/bootstrap.ts";
 
 const idParams = z.object({ id: z.string().min(3).max(64) });
 
@@ -74,6 +75,7 @@ export async function builderRoutes(app: FastifyInstance) {
       const rates = app.ctx.env;
       const promptChars = size + (body.instructions?.length ?? 0);
       const cost = builder.creditsToReserve(body.text, body.mode, promptChars, rates);
+      await assertAiAllowed(db, auth.workspaceId);
       const charge = await spendCredits(db, auth.workspaceId, cost);
       const runId = await builder.startRun(db, { workspaceId: auth.workspaceId, projectId: project.id, userId: auth.user.id, mode: body.mode, credits: cost });
 

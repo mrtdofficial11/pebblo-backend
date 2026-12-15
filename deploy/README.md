@@ -10,13 +10,14 @@ One machine runs everything with Docker Compose:
 
 ## Domains and DNS
 
-Use three names, with published sites on a **separate domain** so they can never read the app's cookies (the API refuses
+Use four names, with published sites on a **separate domain** so they can never read the app's cookies (the API refuses
 to start otherwise):
 
 | Setting | Example | DNS |
 | --- | --- | --- |
 | `APP_DOMAIN` | `pebblo.example.com` | A/AAAA to the machine |
 | `API_DOMAIN` | `api.pebblo.example.com` | A/AAAA to the machine |
+| `ADMIN_DOMAIN` | `admin.pebblo.example.com` | A/AAAA to the machine (the admin console, pebblo-console) |
 | `SITES_DOMAIN` | `pebblo-sites.example.net` | `*.pebblo-sites.example.net` A/AAAA to the machine |
 
 Customers' own domains point at `SITES_CNAME_TARGET` (a CNAME) or `SITES_IP` (an A record). Caddy gets a certificate for
@@ -74,6 +75,14 @@ local Postgres 17 instead.
 
 To use a database on this machine instead, leave `DATABASE_URL` empty, set `POSTGRES_PASSWORD`, and add
 `--profile local-db` to every `docker compose` command.
+
+## Admin console
+
+`compose.yml` also builds [pebblo-console](https://github.com/mrtdofficial11/pebblo-console) (clone it next to this
+repository, or set `ADMIN_DIR`), and Caddy serves it on `ADMIN_DOMAIN`. Put your email in `ADMIN_EMAILS`, turn on
+two-factor sign-in for that account in the app (Settings → Security; the console refuses without it in production), then
+open `https://<ADMIN_DOMAIN>`. Optionally lock it to your own IP addresses with `ADMIN_IPS`. Every change made there is in
+its audit log.
 
 ## Releasing a new version
 

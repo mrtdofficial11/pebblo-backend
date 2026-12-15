@@ -11,3 +11,4 @@ export * from "./sites.ts";
 export * from "./ops.ts";
 export * from "./status.ts";
 export * from "./support.ts";
+export * from "./admin.ts";

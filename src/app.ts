@@ -39,6 +39,7 @@ import { createMetrics, type Metrics } from "./ops/metrics.ts";
 import { statusRoutes } from "./modules/status/routes.ts";
 import { supportRoutes } from "./modules/support/routes.ts";
 import { publicRoutes } from "./modules/public/routes.ts";
+import { adminRoutes } from "./modules/admin/routes.ts";
 import { notificationRoutes } from "./modules/notifications/routes.ts";
 import { publicFetch } from "./lib/public-fetch.ts";
 import { safeEqual } from "./lib/ids.ts";
@@ -137,7 +138,7 @@ export async function buildApp({ env, db, mailer, ai, dns, storage, errors, fetc
 
   await app.register(helmet, { contentSecurityPolicy: false });
   await app.register(cors, {
-    origin: env.APP_ORIGIN,
+    origin: [...env.APP_ORIGIN, ...env.ADMIN_ORIGIN],
     credentials: true,
     allowedHeaders: ["content-type", WORKSPACE_HEADER],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
@@ -191,6 +192,7 @@ export async function buildApp({ env, db, mailer, ai, dns, storage, errors, fetc
       await api.register(supportRoutes);
       await api.register(publicRoutes);
       await api.register(notificationRoutes);
+      await api.register(adminRoutes);
     },
     { prefix: API_PREFIX },
   );

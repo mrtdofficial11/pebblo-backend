@@ -17,7 +17,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate-cli.ts",
     "db:seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
-    "admin": "tsx --env-file-if-exists=.env src/ops/admin-cli.ts"
+    "admin": "tsx --env-file-if-exists=.env src/ops/admin-cli.ts",
+    "demo:admin": "tsx --env-file-if-exists=.env src/ops/admin-demo.ts",
+    "dev:demo": "tsx watch --env-file-if-exists=.env src/demo-server.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

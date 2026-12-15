@@ -51,9 +51,9 @@ Optional, free and quick: **Udyam registration** (udyamregistration.gov.in, with
 Use **two different domains**: one for the app and API, another for published sites (so a published site can never read
 your app's cookies; the API refuses to start otherwise).
 
-- [ ] Set `APP_DOMAIN` (e.g. `pebblo.in`), `API_DOMAIN` (e.g. `api.pebblo.in`), `SITES_DOMAIN` (e.g. `pebblo-sites.app`).
-- [ ] DNS **A records** (and AAAA if the server has IPv6) to the server for `APP_DOMAIN`, `API_DOMAIN` and `*.SITES_DOMAIN`.
-- [ ] `SITES_CNAME_TARGET` (e.g. `cname.pebblo-sites.app`, with its own A record to the server) and `SITES_IP` (the
+- [ ] Set `APP_DOMAIN` (e.g. `pebblo.dev`), `API_DOMAIN` (e.g. `api.pebblo.dev`), `ADMIN_DOMAIN` (e.g. `admin.pebblo.dev`), `SITES_DOMAIN` (e.g. `pebbloapps.dev`).
+- [ ] DNS **A records** (and AAAA if the server has IPv6) to the server for `APP_DOMAIN`, `API_DOMAIN`, `ADMIN_DOMAIN` and `*.SITES_DOMAIN`.
+- [ ] `SITES_CNAME_TARGET` (e.g. `cname.pebbloapps.dev`, with its own A record to the server) and `SITES_IP` (the
   server's IP), which customers use for their own domains.
 - [ ] `APP_ORIGIN=https://<APP_DOMAIN>`, `API_PUBLIC_URL=https://<API_DOMAIN>`, `ACME_EMAIL` (certificate expiry notices).
   - Check: `nslookup <APP_DOMAIN>` and `nslookup test.<SITES_DOMAIN>` both return the server's IP.
@@ -117,11 +117,13 @@ Do the staging trial (step 8) with **test** keys first, then switch to live keys
 ## 7. Server, monitoring and first start
 
 - [ ] A Linux server with Docker and Docker Compose, ports 80 and 443 open, nothing else using them.
-- [ ] Clone pebblo-backend and pebblo-frontend side by side on the server, then in pebblo-backend create `deploy/.env` from `deploy/.env.example` and fill in everything above.
+- [ ] Clone pebblo-backend, pebblo-frontend and pebblo-console side by side on the server, then in pebblo-backend create `deploy/.env` from `deploy/.env.example` and fill in everything above.
 - [ ] Error tracking (optional but recommended): two Sentry projects, `SENTRY_DSN` (API) and `VITE_SENTRY_DSN` (web app);
   `RELEASE` set to a version name for each deploy.
 - [ ] Alerts: `ALERT_EMAILS` and/or `ALERT_WEBHOOK_URL` (Slack or Discord), `HEARTBEAT_URL` (Healthchecks.io check expecting a
   ping every minute), `STAFF_EMAILS` (who can post incidents on `/status`).
+- [ ] Admin console: `ADMIN_EMAILS` (your email), two-factor sign-in turned on for that account, optionally `ADMIN_IPS`.
+  - Check: `https://<ADMIN_DOMAIN>` signs you in and shows the overview; a non-admin account gets "Not an admin account".
 - [ ] Start everything:
 
   ```powershell

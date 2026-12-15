@@ -11,6 +11,7 @@ import { runChecks } from "../scans/engine/index.ts";
 import * as scansService from "../scans/service.ts";
 import { unifiedDiff } from "./diff.ts";
 import { requireToken } from "../github/service.ts";
+import { assertAiAllowed } from "../workspaces/bootstrap.ts";
 
 type FixRow = typeof fixes.$inferSelect;
 type State = { files: { path: string; content: string; language?: string; changedByAi?: boolean }[]; html: string; versions: unknown[]; currentVersionId?: string; [k: string]: unknown };
@@ -92,6 +93,7 @@ export async function generate(ctx: AppContext, workspaceId: string, findingId: 
   const files: AiFile[] = (loaded?.state.files ?? []).map((f) => ({ path: f.path, content: f.content }));
   if (!files.length) throw badRequest("There is no code for this project on Pebblo yet, so there is nothing to fix.");
 
+  await assertAiAllowed(db, workspaceId);
   await useAiFix(db, workspaceId);
   const id = newId("fix");
   await db.insert(fixes).values({ id, workspaceId, projectId: project.id, scanId: scan!.id, findingId, createdBy: userId });

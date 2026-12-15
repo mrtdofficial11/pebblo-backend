@@ -5,6 +5,7 @@ import { STATUS_COMPONENTS } from "../../db/schema/index.ts";
 import { authOf, requireAuth } from "../../plugins/auth.ts";
 import { forbidden } from "../../lib/errors.ts";
 import { isStaff } from "../auth/dto.ts";
+import { audit } from "../admin/service.ts";
 import * as status from "./service.ts";
 
 const impact = z.enum(["minor", "major", "critical"]);
@@ -49,6 +50,7 @@ export async function statusRoutes(app: FastifyInstance) {
     },
     async (req, reply) => {
       const id = await status.createIncident(ctx, authOf(req).user.id, req.body);
+      await audit(ctx, { user: authOf(req).user, ip: req.ip }, "incident.create", "incident", id, { title: req.body.title, impact: req.body.impact, components: req.body.components });
       invalidate();
       return reply.status(201).send({ id });
     },
@@ -65,6 +67,7 @@ export async function statusRoutes(app: FastifyInstance) {
     },
     async (req, reply) => {
       await status.addUpdate(ctx, req.params.id, req.body);
+      await audit(ctx, { user: authOf(req).user, ip: req.ip }, req.body.status === "resolved" ? "incident.resolve" : "incident.update", "incident", req.params.id, { status: req.body.status });
       invalidate();
       return reply.status(201).send({ ok: true });
     },
@@ -73,6 +76,7 @@ export async function statusRoutes(app: FastifyInstance) {
   // For mistakes (a test post, the wrong page): real incidents should be resolved, not deleted.
   r.delete("/status/incidents/:id", { preHandler: staff, schema: { params: idParams } }, async (req, reply) => {
     await status.deleteIncident(ctx, req.params.id);
+    await audit(ctx, { user: authOf(req).user, ip: req.ip }, "incident.delete", "incident", req.params.id);
     invalidate();
     return reply.status(204).send();
   });

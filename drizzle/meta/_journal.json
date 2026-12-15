@@ -169,6 +169,20 @@
       "when": 1797234219944,
       "tag": "0023_supabase_api_lockdown",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797239884981,
+      "tag": "0024_admin_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797243932397,
+      "tag": "0025_admin_console_v2",
+      "breakpoints": true
     }
   ]
 }
